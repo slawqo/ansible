@@ -19,7 +19,7 @@
   package:
       name: ['git', 'rsync', 'zsh',
              'tmux', 'dstat', 'telnet', 'tar',
-             'vim-minimal', 'vim', 'go']
+             'vim-minimal', 'vim', 'go', 'git-delta']
       state: latest
   become: yes
   become_method: sudo
