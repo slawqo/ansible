@@ -1,0 +1,20 @@
+---
+- name: "Ensure skills directory exists ({{ _skills_base_dir }})"
+  file:
+    path: "{{ _skills_base_dir }}"
+    state: directory
+    mode: '0755'
+
+- name: "Remove skills previously deployed as directories ({{ _skills_base_dir }})"
+  file:
+    path: "{{ _skills_base_dir }}/{{ item }}"
+    state: absent
+  loop: "{{ ai_tools_skills_legacy_dirs }}"
+
+- name: "Link skills into {{ _skills_base_dir }}"
+  file:
+    src: "{{ ai_tools_skills_dest }}/{{ item }}"
+    dest: "{{ _skills_base_dir }}/{{ item }}"
+    state: link
+    force: yes
+  loop: "{{ _skills_found.files | map(attribute='path') | map('basename') | list }}"

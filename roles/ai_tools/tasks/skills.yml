@@ -1,21 +1,51 @@
 ---
-- name: Deploy skills for Claude Code
-  include_tasks: deploy_skills.yml
+- name: Clone skills repository
+  git:
+    repo: "{{ ai_tools_skills_repo }}"
+    version: "{{ ai_tools_skills_version }}"
+    dest: "{{ ai_tools_skills_dest }}"
+    accept_hostkey: true
+    force: yes
+
+- name: Ensure skills config directory exists
+  file:
+    path: "{{ ai_tools_skills_config_dir }}"
+    state: directory
+    mode: '0755'
+
+- name: Deploy reviews skills config
+  template:
+    src: skill-configs/reviews.json.j2
+    dest: "{{ ai_tools_skills_config_dir }}/reviews.json"
+    mode: '0644'
+
+- name: Find skills in the cloned repository
+  find:
+    paths: "{{ ai_tools_skills_dest }}"
+    file_type: directory
+    excludes:
+      - .git
+      - scripts
+      - __pycache__
+  register: _skills_found
+
+- name: Link skills for Claude Code
+  include_tasks: link_skills.yml
   vars:
     _skills_base_dir: "{{ ansible_env.HOME }}/.claude/skills"
 
-- name: Deploy skills for Cursor
-  include_tasks: deploy_skills.yml
+- name: Link skills for Cursor
+  include_tasks: link_skills.yml
   vars:
     _skills_base_dir: "{{ ansible_env.HOME }}/.cursor/skills"
 
-- name: Deploy skills for ChatGPT and Codex
-  include_tasks: deploy_skills.yml
+- name: Link skills for ChatGPT, Codex and Zed
+  include_tasks: link_skills.yml
   vars:
     _skills_base_dir: "{{ ansible_env.HOME }}/.agents/skills"
 
-- name: Deploy skills for OpenCode
-  include_tasks: deploy_skills.yml
+- name: Link skills for OpenCode
+  include_tasks: link_skills.yml
   vars:
     _skills_base_dir: "{{ ai_tools_opencode_config_dir }}/skills"
   when: ai_tools_opencode_enabled

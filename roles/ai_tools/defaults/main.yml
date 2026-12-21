@@ -45,10 +45,22 @@ ai_tools_codex_config_dir: "{{ ansible_env.HOME }}/.codex"
 ai_tools_zed_enabled: true
 ai_tools_zed_config_dir: "{{ ansible_env.HOME }}/.config/zed"
 
-# Skills (deployed for Claude Code, Cursor, ChatGPT, Codex, Zed, and OpenCode)
+# Skills (cloned from the skills repository and linked for Claude Code, Cursor,
+# ChatGPT, Codex, Zed, and OpenCode)
 ai_tools_skills_enabled: true
+ai_tools_skills_repo: 'https://github.com/slawqo/skills.git'
+ai_tools_skills_version: 'main'
+ai_tools_skills_dest: "{{ ai_tools_install_dir }}/skills"
+ai_tools_skills_config_dir: "{{ ansible_env.HOME }}/.config/ai-tools/skills"
 
-# summarize-reviews skill: projects/repos to watch (changes by others)
+# Skills previously deployed directly by this role; removed before the skills
+# repository symlinks are created
+ai_tools_skills_legacy_dirs:
+  - review-patch
+  - summarize-reviews
+  - make-reviews-plan
+
+# summarize-reviews and make-reviews-plan skills: projects/repos to watch (changes by others)
 ai_tools_skills_summary_gerrit_projects: []
   # - openstack/neutron
 ai_tools_skills_summary_github_projects: []
@@ -62,6 +74,7 @@ ai_tools_skills_make_reviews_plan_todoist_project: ''
 ai_tools_skills_make_reviews_plan_todoist_label: ''
   # - code-review
 
-# wiki skill: Obsidian vault root (when set, deploys wiki skill and creates dirs)
+# wiki skill: Obsidian vault root (when set, deploys wiki skill into the vault
+# and creates dirs)
 ai_tools_wiki_path: ''
   # - ~/wiki

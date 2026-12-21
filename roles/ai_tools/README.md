@@ -108,8 +108,17 @@ stdio process.
 | MCP servers | `~/.claude.json` under `mcpServers` | `~/.cursor/mcp.json` under `mcpServers` | `~/.codex/config.toml` under `mcp_servers` | `~/.config/zed/settings.json` under `context_servers` | `~/.config/opencode/opencode.json` under `mcp.servers` |
 | Global rules | `~/.claude/rules/karpathy-guidelines.md` | `~/.cursor/rules/karpathy-guidelines.mdc` | n/a | n/a | `~/.config/opencode/AGENTS.md` |
 | Status line | `~/.claude/statusline.sh` + `statusLine` in `~/.claude/settings.json` | n/a | n/a | n/a | n/a |
-| Skills | `~/.claude/skills/<name>/SKILL.md` | `~/.cursor/skills/<name>/SKILL.md` | `~/.agents/skills/<name>/SKILL.md` | `~/.agents/skills/<name>/SKILL.md` | `~/.config/opencode/skills/<name>/SKILL.md` |
+| Skills | `~/.claude/skills/<name>` → symlink into the skills repo clone | `~/.cursor/skills/<name>` → symlink | `~/.agents/skills/<name>` → symlink | `~/.agents/skills/<name>` → symlink | `~/.config/opencode/skills/<name>` → symlink |
 | Wiki skill (when `ai_tools_wiki_path` set) | `<wiki>/.claude/skills/wiki/` → symlink to `.agents/skills/wiki/` | `<wiki>/.agents/skills/wiki/SKILL.md` (native) | `<wiki>/.agents/skills/wiki/SKILL.md` (native) | `<wiki>/.agents/skills/wiki/SKILL.md` (native) | `<wiki>/.agents/skills/wiki/SKILL.md` (native) |
+
+Skills are no longer deployed from this role's templates (the `wiki` skill is the
+exception — it is rendered from a role template and deployed into the vault).
+The role clones the [skills repository](https://github.com/slawqo/skills) into
+`ai_tools_skills_dest` and symlinks every top-level skill directory of the repo
+into each agent's skills directory. Per-machine skill configuration (watched
+projects, Todoist destination) is rendered to
+`~/.config/ai-tools/skills/reviews.json` and read by the skills at invocation
+time. |
 
 OpenAI documents `~/.agents/skills/` as the user-level skill location for both
 ChatGPT desktop and Codex. See the [Codex skill documentation](https://developers.openai.com/codex/build-skills/).
@@ -229,7 +238,12 @@ target host. See the [Claude Code docs](https://code.claude.com/docs/en/statusli
 
 | Variable | Default | Description |
 |---|---|---|
-| `ai_tools_skills_enabled` | `true` | Deploy skills under `~/.claude/skills/`, `~/.cursor/skills/`, `~/.agents/skills/` (ChatGPT, Codex, and Zed), and `~/.config/opencode/skills/` |
+| `ai_tools_skills_enabled` | `true` | Clone the skills repo and link skills into `~/.claude/skills/`, `~/.cursor/skills/`, `~/.agents/skills/` (ChatGPT, Codex, and Zed), and `~/.config/opencode/skills/` |
+| `ai_tools_skills_repo` | `https://github.com/slawqo/skills.git` | Git repository containing the skills |
+| `ai_tools_skills_version` | `main` | Branch, tag, or commit of the skills repo to check out |
+| `ai_tools_skills_dest` | `~/.local/share/ai_tools/skills` | Where the skills repo is cloned |
+| `ai_tools_skills_config_dir` | `~/.config/ai-tools/skills` | Directory where per-machine skill config files (`reviews.json`, `wiki.json`) are written |
+| `ai_tools_skills_legacy_dirs` | `review-patch`, `summarize-reviews`, `make-reviews-plan` | Skills previously deployed as plain directories by older versions of this role; removed before linking |
 | `ai_tools_skills_summary_gerrit_projects` | `[]` | Gerrit projects to watch (`summarize-reviews`, `make-reviews-plan`) |
 | `ai_tools_skills_summary_github_projects` | `[]` | GitHub repos to watch |
 | `ai_tools_skills_summary_gitlab_projects` | `[]` | GitLab projects to watch |
@@ -237,9 +251,19 @@ target host. See the [Claude Code docs](https://code.claude.com/docs/en/statusli
 | `ai_tools_skills_make_reviews_plan_todoist_label` | `''` | Todoist label for review tasks |
 | `ai_tools_wiki_path` | `''` | Obsidian vault root. When set, creates `sources/` + `notes/` structure, seeds `notes/index.md` and `log.md`, and deploys the `wiki` skill to `<wiki>/.agents/skills/wiki/`. Cursor and Zed read it from there natively; Claude Code gets a symlink at `<wiki>/.claude/skills/wiki/`. When empty, wiki is not deployed. |
 
+The role clones the [skills repository](https://github.com/slawqo/skills) into
+`ai_tools_skills_dest` (every top-level directory in the repo is a skill) and
+symlinks each skill into the agents' skills directories, so adding a new skill
+to the repository is enough — no role changes needed. Skills that need
+per-machine configuration read it from JSON files in `ai_tools_skills_config_dir`:
+
+| Config file | Used by | Keys |
+|---|---|---|
+| `reviews.json` | `summarize-reviews`, `make-reviews-plan` | `gerrit_projects`, `github_projects`, `gitlab_projects`, `todoist_project`, `todoist_label` |
+
 The **make-reviews-plan** skill syncs open changes from the watched platforms into Todoist: it creates tasks for new or updated reviews, updates tasks when a change moves forward, and deletes tasks when a change is merged or no longer needs your review. Requires Todoist MCP (`ai_tools_todoist_mcp_enabled`) and Gerrit MCP for Gerrit-hosted projects.
 
-The **wiki** skill maintains a personal second-brain Obsidian vault. Drop documents into `sources/`; the skill writes structured notes under `notes/` with summaries, keywords, and links back to the source. It keeps `notes/index.md` as a master catalog and appends every operation to `log.md`. Invoke it three ways:
+The **wiki** skill maintains a personal second-brain Obsidian vault and, unlike the other skills, is deployed directly into the vault by this role (with the vault path rendered into it) rather than from the skills repository. Drop documents into `sources/`; the skill writes structured notes under `notes/` with summaries, keywords, and links back to the source. It keeps `notes/index.md` as a master catalog and appends every operation to `log.md`. Invoke it three ways:
 
 - `/wiki sources/personal/document.pdf` — read one source file and create/update its note
 - `/wiki https://example.com/page` — fetch a web page and write a note under `notes/web/`
